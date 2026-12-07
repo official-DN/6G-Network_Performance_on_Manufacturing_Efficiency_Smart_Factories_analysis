@@ -1,4 +1,5 @@
 from pathlib import Path
+from string import Template
 import io
 import numpy as np
 import pandas as pd
@@ -8,21 +9,45 @@ import streamlit as st
 
 st.set_page_config(page_title="6G Smart Factory Analytics", page_icon="🏭", layout="wide")
 
-st.markdown("""
+PALETTES = {
+    "light": dict(bg="#ffffff", text="#1f2937", side="#f3f4f6", card="#f9fafb", border="#e5e7eb",
+                  muted="#6b7280", strong="#111827", sub="#4b5563", accent="#2563eb",
+                  plot="plotly_white", grid="rgba(148,163,184,.30)"),
+    "dark":  dict(bg="#111827", text="#e5e7eb", side="#0f172a", card="#1a2332", border="#2b3648",
+                  muted="#9ca3af", strong="#f9fafb", sub="#cbd5e1", accent="#60a5fa",
+                  plot="plotly_dark", grid="rgba(148,163,184,.18)"),
+}
+
+def current_theme():
+    """Follow the Streamlit theme the user picked (Settings > Light / Dark / System)."""
+    try:
+        t = st.context.theme.type
+    except Exception:
+        t = None
+    if t not in PALETTES:
+        t = st.get_option("theme.base")
+    return t if t in PALETTES else "light"
+
+THEME = current_theme()
+P = PALETTES[THEME]
+
+st.markdown(Template("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap');
-.stApp{background:#ffffff;color:#1f2937}
+.stApp{background:$bg;color:$text}
+[data-testid="stHeader"]{background:$bg}
 .block-container{padding-top:1.4rem;max-width:1600px}
-[data-testid="stSidebar"]{background:#f3f4f6;border-right:1px solid #e5e7eb}
-[data-testid="stMetric"]{background:#f9fafb;border:1px solid #e5e7eb;padding:14px;border-radius:14px}
-[data-testid="stMetricLabel"]{color:#6b7280!important}[data-testid="stMetricValue"]{color:#111827!important}
-.hero{padding:25px 28px;border:1px solid #e5e7eb;border-radius:18px;background:#f9fafb;margin-bottom:18px}
-.hero h1{font-family:'Space Grotesk';font-size:2.25rem;margin:0;color:#111827}
-.hero p{color:#4b5563;margin:.5rem 0 0}.eyebrow{color:#2563eb;font-size:.72rem;font-weight:800;letter-spacing:2px}
-h2,h3{font-family:'Space Grotesk'}.small{color:#6b7280;font-size:.82rem}
-div[data-testid="stPlotlyChart"]{background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;padding:6px}
+[data-testid="stSidebar"]{background:$side;border-right:1px solid $border}
+[data-testid="stSidebar"] *{color:$text}
+[data-testid="stMetric"]{background:$card;border:1px solid $border;padding:14px;border-radius:14px}
+[data-testid="stMetricLabel"]{color:$muted!important}[data-testid="stMetricValue"]{color:$strong!important}
+.hero{padding:25px 28px;border:1px solid $border;border-radius:18px;background:$card;margin-bottom:18px}
+.hero h1{font-family:'Space Grotesk';font-size:2.25rem;margin:0;color:$strong}
+.hero p{color:$sub;margin:.5rem 0 0}.eyebrow{color:$accent;font-size:.72rem;font-weight:800;letter-spacing:2px}
+h1,h2,h3{font-family:'Space Grotesk';color:$strong}.small{color:$muted;font-size:.82rem}
+div[data-testid="stPlotlyChart"]{background:$card;border:1px solid $border;border-radius:14px;padding:6px}
 </style>
-""", unsafe_allow_html=True)
+""").substitute(P), unsafe_allow_html=True)
 
 ROOT = Path(__file__).resolve().parent
 CANDIDATES = [
@@ -134,10 +159,10 @@ def filtered_data(d):
     return x
 
 def layout(fig,height=390):
-    fig.update_layout(template="plotly_white",height=height,paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",font=dict(color="#1f2937",family="DM Sans"),
-        margin=dict(l=15,r=15,t=55,b=15),title_font=dict(size=16))
-    fig.update_xaxes(showgrid=False);fig.update_yaxes(gridcolor="rgba(148,163,184,.3)")
+    fig.update_layout(template=P["plot"],height=height,paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",font=dict(color=P["text"],family="DM Sans"),
+        margin=dict(l=15,r=15,t=55,b=15),title_font=dict(size=16,color=P["strong"]))
+    fig.update_xaxes(showgrid=False);fig.update_yaxes(gridcolor=P["grid"])
     return fig
 
 def metrics(d):
